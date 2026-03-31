@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trump Predictor — AI 预测市场分析</title>
+    <meta name="description" content="AI 多 Agent 系统深度分析 Polymarket Trump 相关市场">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.8);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --bg-log: rgba(0, 0, 0, 0.35);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(217, 169, 78, 0.3);
+            --text-primary: #f0f0f0;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --gold: #d9a94e;
+            --gold-light: #f0c75e;
+            --gold-dark: #b8862d;
+            --green: #34d399;
+            --green-dim: rgba(52, 211, 153, 0.15);
+            --red: #f87171;
+            --red-dim: rgba(248, 113, 113, 0.12);
+            --blue: #60a5fa;
+            --blue-dim: rgba(96, 165, 250, 0.12);
+            --purple: #a78bfa;
+            --purple-dim: rgba(167, 139, 250, 0.12);
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34, 211, 238, 0.1);
+            --orange: #fb923c;
+            --orange-dim: rgba(251, 146, 60, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(217, 169, 78, 0.06) 0%, transparent 60%),
+                radial-gradient(circle at 20% 80%, rgba(96, 165, 250, 0.04) 0%, transparent 40%);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            position: sticky; top: 0; z-index: 100;
+            padding: 14px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            background: rgba(10, 14, 23, 0.88);
+        }
+        .header h1 {
+            font-size: 19px; font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .header h1 .ic { font-size: 22px; -webkit-text-fill-color: initial; }
+        .header-badge {
+            font-size: 11px; padding: 4px 10px; border-radius: 20px;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* ===== Container ===== */
+        .container { max-width: 920px; margin: 0 auto; padding: 36px 20px; position: relative; z-index: 1; }
+
+        /* ===== Input ===== */
+        .input-section { text-align: center; margin-bottom: 36px; }
+        .input-section h2 {
+            font-size: 26px; font-weight: 800; margin-bottom: 6px;
+            background: linear-gradient(135deg, #fff 30%, var(--text-secondary));
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .input-section p { color: var(--text-secondary); font-size: 13px; margin-bottom: 24px; }
+        .input-hint {
+            font-size: 11px; color: var(--text-muted); margin-top: 10px;
+            display: flex; gap: 16px; justify-content: center;
+        }
+        .input-hint span { display: flex; align-items: center; gap: 4px; }
+
+        /* ===== Market Picker ===== */
+        .market-picker { display: none; max-width: 700px; margin: 0 auto 28px; }
+        .market-picker.visible { display: block; animation: card-in 0.3s ease; }
+        .mp-header {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 16px; margin-bottom: 8px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+        .mp-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+        .mp-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+        .mp-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .mp-desc { font-size: 11px; color: var(--text-muted); padding: 0 4px; margin-bottom: 8px; line-height: 1.5; }
+        .mp-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+        .mp-list::-webkit-scrollbar { width: 4px; }
+        .mp-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+        .mp-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 8px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mp-item:hover { border-color: var(--border-glow); background: rgba(217, 169, 78, 0.04); }
+        .mp-item.resolved { opacity: 0.4; cursor: default; }
+        .mp-item.resolved:hover { border-color: var(--border); background: var(--bg-glass); }
+        .mp-item-title { flex: 1; font-size: 13px; font-weight: 500; color: var(--text-secondary); min-width: 0; }
+        .mp-item-title .q { color: var(--text-primary); font-weight: 600; }
+        .mp-item-resolved { font-size: 9px; color: var(--text-muted); background: var(--bg-glass); padding: 2px 6px; border-radius: 3px; }
+        .mp-price-bar {
+            width: 100px; height: 22px; position: relative;
+            background: var(--bg-glass); border-radius: 4px; overflow: hidden; flex-shrink: 0;
+        }
+        .mp-price-fill {
+            height: 100%; border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        .mp-price-fill.high { background: linear-gradient(90deg, rgba(52,211,153,0.3), rgba(52,211,153,0.6)); }
+        .mp-price-fill.mid { background: linear-gradient(90deg, rgba(251,146,60,0.3), rgba(251,146,60,0.5)); }
+        .mp-price-fill.low { background: linear-gradient(90deg, rgba(248,113,113,0.2), rgba(248,113,113,0.4)); }
+        .mp-price-text {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .mp-vol {
+            font-size: 10px; color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            width: 55px; text-align: right; flex-shrink: 0;
+        }
+        .mp-loading {
+            text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;
+        }
+        .input-wrapper { display: flex; gap: 10px; max-width: 680px; margin: 0 auto; }
+        .input-wrapper input {
+            flex: 1; padding: 13px 18px;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 12px; color: var(--text-primary);
+            font-size: 14px; font-family: inherit; outline: none;
+            transition: border-color 0.3s;
+        }
+        .input-wrapper input:focus { border-color: var(--border-glow); }
+        .input-wrapper input::placeholder { color: var(--text-muted); }
+
+        .analyze-btn {
+            padding: 13px 24px;
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+            border: none; border-radius: 12px; color: #0a0e17;
+            font-size: 14px; font-weight: 700; font-family: inherit;
+            cursor: pointer; transition: all 0.3s;
+            display: flex; align-items: center; gap: 7px; white-space: nowrap;
+        }
+        .analyze-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(217, 169, 78, 0.3); }
+        .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .analyze-btn .spin { animation: spin 1s linear infinite; display: none; }
+        .analyze-btn.loading .spin { display: inline-block; }
+        .analyze-btn.loading .ic-go { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== Pipeline ===== */
+        .pipeline { margin-bottom: 16px; display: none; }
+        .pipeline.visible { display: block; }
+        .pipeline-title { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+        .pipeline-steps { display: flex; gap: 5px; }
+        .pipeline-step {
+            flex: 1; padding: 10px 6px;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 8px; text-align: center;
+            transition: all 0.5s; position: relative; overflow: hidden;
+        }
+        .pipeline-step::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+            height: 2px; background: transparent; transition: all 0.5s;
+        }
+        .pipeline-step.running { border-color: var(--border-glow); background: rgba(217, 169, 78, 0.04); }
+        .pipeline-step.running::after { background: var(--gold); animation: shimmer 2s infinite; }
+        .pipeline-step.done { border-color: rgba(52, 211, 153, 0.25); background: rgba(52, 211, 153, 0.03); }
+        .pipeline-step.done::after { background: var(--green); }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .step-num { font-size: 16px; font-weight: 800; color: var(--text-muted); transition: color 0.3s; }
+        .pipeline-step.running .step-num { color: var(--gold); }
+        .pipeline-step.done .step-num { color: var(--green); }
+        .step-name { font-size: 10px; font-weight: 600; color: var(--text-secondary); }
+        .step-sub { font-size: 8px; color: var(--text-muted); margin-top: 1px; }
+        .pipeline-step.done .step-sub::before { content: '✓ '; color: var(--green); }
+
+        /* ===== LIVE LOG — Rich Cards ===== */
+        .live-log { display: none; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-log); }
+        .live-log.visible { display: block; }
+
+        .log-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 9px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--border);
+        }
+        .log-header-left { display: flex; align-items: center; gap: 8px; }
+        .log-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse-dot 1.5s ease-in-out infinite; }
+        .log-dot.idle { background: var(--text-muted); animation: none; }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .log-header span { font-size: 11px; font-weight: 600; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+        .log-counter { font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+        .log-body { max-height: 380px; overflow-y: auto; padding: 6px 10px; scroll-behavior: smooth; }
+        .log-body::-webkit-scrollbar { width: 4px; }
+        .log-body::-webkit-scrollbar-track { background: transparent; }
+        .log-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+        @keyframes card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ---- Generic log line ---- */
+        .log-item { animation: card-in 0.3s ease; margin-bottom: 3px; }
+
+        /* ---- Agent Start Card ---- */
+        .card-agent {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 12px; margin: 6px 0;
+            background: linear-gradient(90deg, var(--blue-dim), transparent);
+            border-left: 3px solid var(--blue);
+            border-radius: 6px;
+        }
+        .card-agent .ca-icon { font-size: 18px; }
+        .card-agent .ca-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+        .card-agent .ca-detail { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+        /* ---- Subclaim Card ---- */
+        .card-subclaim {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 5px 12px; margin: 1px 0 1px 16px;
+            font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+        }
+        .card-subclaim .cs-num { color: var(--gold); font-weight: 700; flex-shrink: 0; font-size: 11px; width: 20px; }
+
+        /* ---- Keyword Tag ---- */
+        .card-keyword {
+            display: inline-block;
+            padding: 3px 10px; margin: 2px 3px;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: 16px; font-size: 11px; color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .keywords-row { padding: 2px 12px; margin-left: 16px; line-height: 2; }
+
+        /* ---- Search Start ---- */
+        .card-search-start {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 12px; margin: 4px 0 2px 0;
+            font-size: 11px; color: var(--text-muted);
+        }
+        .card-search-start .ss-side {
+            padding: 1px 6px; border-radius: 3px; font-weight: 700; font-size: 10px;
+        }
+        .card-search-start .ss-side.PRO { background: var(--green-dim); color: var(--green); }
+        .card-search-start .ss-side.CON { background: var(--red-dim); color: var(--red); }
+
+        /* ---- Search Result ---- */
+        .card-search-result {
+            display: flex; align-items: center; gap: 6px;
+            padding: 2px 12px 2px 28px;
+            font-size: 11px; color: var(--text-muted);
+        }
+        .card-search-result a { color: var(--blue); text-decoration: none; font-size: 10px; opacity: 0.7; }
+        .card-search-result a:hover { opacity: 1; text-decoration: underline; }
+
+        /* ---- Evidence Card ---- */
+        .card-evidence {
+            display: flex; gap: 10px; align-items: flex-start;
+            padding: 8px 12px; margin: 3px 0;
+            border-radius: 6px;
+            font-size: 12px; line-height: 1.5;
+        }
+        .card-evidence.pro { background: var(--green-dim); border-left: 3px solid var(--green); }
+        .card-evidence.con { background: var(--red-dim); border-left: 3px solid var(--red); }
+        .card-evidence .ev-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+        .card-evidence .ev-body { flex: 1; min-width: 0; }
+        .card-evidence .ev-claim { color: var(--text-primary); font-weight: 500; }
+        .card-evidence .ev-meta {
+            display: flex; gap: 8px; flex-wrap: wrap;
+            margin-top: 3px; font-size: 10px; color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .card-evidence .ev-badge {
+            padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 9px;
+        }
+        .ev-badge.type-A { background: rgba(52,211,153,0.2); color: var(--green); }
+        .ev-badge.type-B { background: rgba(96,165,250,0.2); color: var(--blue); }
+        .ev-badge.type-C { background: rgba(251,146,60,0.2); color: var(--orange); }
+        .ev-badge.type-D { background: rgba(248,113,113,0.2); color: var(--red); }
+
+        /* ---- Stats Card ---- */
+        .card-stats {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 14px; margin: 6px 0;
+            background: var(--purple-dim);
+            border-left: 3px solid var(--purple);
+            border-radius: 6px;
+            font-size: 13px; font-weight: 600; color: var(--text-primary);
+        }
+        .card-stats .cs-detail { font-size: 11px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }
+
+        /* ---- Probability Card ---- */
+        .card-probability {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; margin: 8px 0;
+            background: linear-gradient(90deg, var(--gold-dark), rgba(217,169,78,0.1));
+            border: 1px solid var(--border-glow);
+            border-radius: 8px;
+        }
+        .card-probability .cp-number { font-size: 28px; font-weight: 800; color: var(--gold-light); }
+        .card-probability .cp-detail { font-size: 12px; color: var(--text-secondary); }
+
+        /* ---- Influence Card ---- */
+        .card-influence {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 12px; margin: 1px 0 1px 16px;
+            font-size: 11px;
+        }
+        .card-influence .ci-delta { font-weight: 700; font-family: 'JetBrains Mono', monospace; width: 70px; }
+        .card-influence .ci-delta.pos { color: var(--green); }
+        .card-influence .ci-delta.neg { color: var(--red); }
+        .card-influence .ci-id { color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+        /* ---- Follow-up Card ---- */
+        .card-followup {
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 12px; margin: 1px 0 1px 16px;
+            font-size: 11px; color: var(--text-secondary);
+        }
+        .card-followup .cf-side { padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 9px; }
+
+        /* ---- Info / Warning / Success / Error ---- */
+        .card-info { display: flex; align-items: center; gap: 8px; padding: 3px 12px; font-size: 11px; color: var(--cyan); }
+        .card-warning { display: flex; align-items: center; gap: 8px; padding: 3px 12px; font-size: 11px; color: var(--orange); }
+        .card-success {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 12px; margin: 4px 0;
+            background: var(--green-dim); border-radius: 6px;
+            font-size: 12px; font-weight: 600; color: var(--green);
+        }
+        .card-error { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 11px; color: var(--red); }
+        .card-complete {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; margin: 6px 0;
+            background: linear-gradient(90deg, var(--green-dim), transparent);
+            border-left: 3px solid var(--green);
+            border-radius: 6px;
+            font-size: 14px; font-weight: 700; color: var(--green);
+        }
+
+        /* ===== Error Card ===== */
+        .error-card {
+            background: var(--red-dim); border: 1px solid rgba(248, 113, 113, 0.3);
+            border-radius: 12px; padding: 18px; margin-bottom: 20px; display: none;
+        }
+        .error-card.visible { display: block; }
+        .error-card h3 { color: var(--red); font-size: 14px; margin-bottom: 6px; }
+        .error-card p { color: var(--text-secondary); font-size: 12px; word-break: break-all; }
+
+        /* ===== Results ===== */
+        .results { display: none; animation: fadeIn 0.6s ease; }
+        .results.visible { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; } }
+
+        .prob-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 28px; margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .prob-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .prob-gauge { width: 140px; height: 140px; position: relative; }
+        .prob-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .prob-gauge .bg { fill: none; stroke: var(--bg-glass); stroke-width: 10; }
+        .prob-gauge .fg { fill: none; stroke-width: 10; stroke-linecap: round; transition: all 1s ease; }
+        .prob-value { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .prob-value .number { font-size: 32px; font-weight: 800; }
+        .prob-value .label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+        .prob-stats { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-item { padding: 12px 14px; background: var(--bg-glass); border-radius: 8px; border: 1px solid var(--border); }
+        .stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+        .stat-value { font-size: 16px; font-weight: 700; }
+        .stat-value.green { color: var(--green); }
+        .stat-value.gold { color: var(--gold); }
+        .stat-value.blue { color: var(--blue); }
+
+        .drivers-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
+        .drivers-title { font-size: 13px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+        .driver-item { padding: 8px 12px; background: var(--bg-glass); border-radius: 7px; margin-bottom: 6px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); border-left: 3px solid var(--gold); }
+
+        .report-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; margin-bottom: 20px; }
+        .report-title { font-size: 13px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 7px; }
+        .report-content { font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+        .report-content h2 { font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+        .report-content h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 18px 0 6px; }
+        .report-content p { margin-bottom: 10px; }
+        .report-content ul, .report-content ol { padding-left: 18px; margin-bottom: 10px; }
+        .report-content li { margin-bottom: 5px; }
+        .report-content strong { color: var(--text-primary); }
+
+        @media (max-width: 768px) {
+            .container { padding: 20px 14px; }
+            .input-wrapper { flex-direction: column; }
+            .pipeline-steps { flex-wrap: wrap; }
+            .pipeline-step { flex: 1 1 45%; }
+            .prob-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1><span class="ic">🔮</span> Trump Predictor</h1>
+        <span class="header-badge">Powered by Polyseer × ZenMux</span>
+    </header>
+
+    <main class="container">
+        <section class="input-section">
+            <h2>AI 预测市场分析</h2>
+            <p>粘贴 Polymarket 链接 或 输入问题</p>
+            <div class="input-wrapper">
+                <input type="text" id="questionInput" placeholder="粘贴 Polymarket URL 或直接输入问题..." autocomplete="off">
+                <button class="analyze-btn" id="analyzeBtn" onclick="startAnalysis()">
+                    <span class="ic-go">🚀</span><span class="spin">⏳</span> 分析
+                </button>
+            </div>
+            <div class="input-hint">
+                <span>🔗 支持粘贴 polymarket.com 链接</span>
+                <span>✏️ 或直接输入问题文字</span>
+            </div>
+        </section>
+
+        <!-- Market Picker -->
+        <section class="market-picker" id="marketPicker">
+            <div id="mpContent"></div>
+        </section>
+
+        <section class="pipeline" id="pipeline">
+            <div class="pipeline-title">分析流水线</div>
+            <div class="pipeline-steps">
+                <div class="pipeline-step" id="step-planner"><div class="step-num">1</div><div class="step-name">Planner</div><div class="step-sub">拆解问题</div></div>
+                <div class="pipeline-step" id="step-researcher"><div class="step-num">2</div><div class="step-name">Researcher</div><div class="step-sub">搜索证据</div></div>
+                <div class="pipeline-step" id="step-critic"><div class="step-num">3</div><div class="step-name">Critic</div><div class="step-sub">质量审查</div></div>
+                <div class="pipeline-step" id="step-analyst"><div class="step-num">4</div><div class="step-name">Analyst</div><div class="step-sub">概率聚合</div></div>
+                <div class="pipeline-step" id="step-reporter"><div class="step-num">5</div><div class="step-name">Reporter</div><div class="step-sub">报告生成</div></div>
+            </div>
+        </section>
+
+        <section class="live-log" id="liveLog">
+            <div class="log-header">
+                <div class="log-header-left">
+                    <div class="log-dot" id="logDot"></div>
+                    <span>实时分析日志</span>
+                </div>
+                <span class="log-counter" id="logCounter">0 条</span>
+            </div>
+            <div class="log-body" id="logBody"></div>
+        </section>
+
+        <div class="error-card" id="errorCard">
+            <h3>⚠ 分析失败</h3>
+            <p id="errorMsg"></p>
+        </div>
+
+        <section class="results" id="results">
+            <div class="prob-card">
+                <div class="prob-row">
+                    <div class="prob-gauge">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="bg" cx="60" cy="60" r="50" />
+                            <circle class="fg" id="gaugeCircle" cx="60" cy="60" r="50"
+                                    stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                        </svg>
+                        <div class="prob-value">
+                            <div class="number" id="probNumber">—</div>
+                            <div class="label" id="probLabel">—</div>
+                        </div>
+                    </div>
+                    <div class="prob-stats">
+                        <div class="stat-item"><div class="stat-label">AI 概率</div><div class="stat-value gold" id="statNeutral">—</div></div>
+                        <div class="stat-item"><div class="stat-label">市场融合</div><div class="stat-value blue" id="statAware">—</div></div>
+                        <div class="stat-item"><div class="stat-label">证据数量</div><div class="stat-value" id="statEvidence">—</div></div>
+                        <div class="stat-item"><div class="stat-label">证据聚类</div><div class="stat-value" id="statClusters">—</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="drivers-card" id="driversCard">
+                <div class="drivers-title">🎯 关键驱动因素</div>
+                <div id="driversList"></div>
+            </div>
+            <div class="report-card">
+                <div class="report-title">📋 完整分析报告</div>
+                <div class="report-content" id="reportContent"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+    <script>
+        let logCount = 0;
+        let subclaimNum = 0;
+        let keywordsBuffer = [];
+        let selectedMarketProb = null;  // 当前选中市场的 YES 价格
+        let keywordsTimer = null;
+
+        function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+        function isPolymarketUrl(text) {
+            return /polymarket\.com\/(event|market)\//.test(text);
+        }
+
+        // 粘贴或输入时检测 URL
+        document.getElementById('questionInput').addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            if (isPolymarketUrl(val)) {
+                loadMarkets(val);
+            } else {
+                document.getElementById('marketPicker').classList.remove('visible');
+                selectedMarketProb = null;
+            }
+        });
+
+        async function loadMarkets(url) {
+            const picker = document.getElementById('marketPicker');
+            const content = document.getElementById('mpContent');
+            picker.classList.add('visible');
+            content.innerHTML = '<div class="mp-loading">⏳ 正在加载市场数据...</div>';
+
+            try {
+                const res = await fetch('/api/parse-url', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url }),
+                });
+                const data = await res.json();
+                if (data.error) { content.innerHTML = `<div class="mp-loading">❌ ${esc(data.error)}</div>`; return; }
+                renderMarketPicker(data);
+            } catch (err) {
+                content.innerHTML = `<div class="mp-loading">❌ ${esc(err.message)}</div>`;
+            }
+        }
+
+        function renderMarketPicker(data) {
+            const { event, markets } = data;
+            const content = document.getElementById('mpContent');
+            let html = `
+                <div class="mp-header">
+                    ${event.image ? `<img class="mp-img" src="${event.image}" alt="">` : ''}
+                    <div>
+                        <div class="mp-title">${esc(event.title)}</div>
+                        <div class="mp-meta">${markets.length} 个子市场 · 截止 ${event.endDate ? event.endDate.split('T')[0] : '?'}</div>
+                    </div>
+                </div>
+                <div class="mp-desc">点击选择一个子市场进行分析：</div>
+                <div class="mp-list">
+            `;
+
+            for (let i = 0; i < markets.length; i++) {
+                const m = markets[i];
+                const pct = m.yesPrice !== null ? (m.yesPrice * 100).toFixed(0) : '?';
+                const priceClass = m.yesPrice >= 0.6 ? 'high' : m.yesPrice >= 0.3 ? 'mid' : 'low';
+                const vol = m.volume ? (m.volume > 1000 ? (m.volume / 1000).toFixed(1) + 'K' : m.volume.toFixed(0)) : '0';
+                const resolved = m.resolved || m.closed;
+                html += `
+                    <div class="mp-item ${resolved ? 'resolved' : ''}" data-idx="${i}" ${resolved ? '' : 'data-clickable="1"'}>
+                        <div class="mp-item-title">
+                            <span class="q">${esc(m.groupItemTitle || m.question.substring(0, 50))}</span>
+                            ${resolved ? '<span class="mp-item-resolved">已结算</span>' : ''}
+                        </div>
+                        <div class="mp-price-bar">
+                            <div class="mp-price-fill ${priceClass}" style="width: ${pct}%"></div>
+                            <div class="mp-price-text">${pct}¢ YES</div>
+                        </div>
+                        <div class="mp-vol">$${vol}</div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            content.innerHTML = html;
+
+            // 事件委托 — 避免 inline onclick 引号转义问题
+            content.querySelector('.mp-list')?.addEventListener('click', (e) => {
+                const item = e.target.closest('.mp-item[data-clickable]');
+                if (!item) return;
+                const idx = parseInt(item.dataset.idx);
+                const m = markets[idx];
+                if (!m) return;
+                document.getElementById('questionInput').value = m.question;
+                selectedMarketProb = m.yesPrice;
+                document.getElementById('marketPicker').classList.remove('visible');
+                startAnalysis();
+            });
+        }
+
+        async function startAnalysis() {
+            const q = document.getElementById('questionInput').value.trim();
+            if (!q) return;
+            if (isPolymarketUrl(q)) return; // 如果还是 URL，不直接分析
+            const btn = document.getElementById('analyzeBtn');
+            btn.classList.add('loading'); btn.disabled = true;
+            document.getElementById('marketPicker').classList.remove('visible');
+            resetUI();
+            document.getElementById('pipeline').classList.add('visible');
+            document.getElementById('liveLog').classList.add('visible');
+            document.getElementById('results').classList.remove('visible');
+            document.getElementById('errorCard').classList.remove('visible');
+            logCount = 0; subclaimNum = 0; keywordsBuffer = [];
+            try {
+                const body = { question: q };
+                if (selectedMarketProb !== null) body.market_prob = selectedMarketProb;
+                const res = await fetch('/api/analyze', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const { task_id } = await res.json();
+                streamProgress(task_id);
+            } catch (err) {
+                showError(err.message);
+                btn.classList.remove('loading'); btn.disabled = false;
+            }
+        }
+
+        function streamProgress(taskId) {
+            const es = new EventSource(`/api/analyze/${taskId}/stream`);
+            es.onmessage = (e) => {
+                const d = JSON.parse(e.data);
+                if (d.type === 'step') { updateStep(d.step, d.status, d.detail); }
+                else if (d.type === 'log') { addLogCard(d); }
+                else if (d.type === 'complete') {
+                    es.close(); showResults(d.result);
+                    document.getElementById('logDot').classList.add('idle');
+                    document.getElementById('analyzeBtn').classList.remove('loading');
+                    document.getElementById('analyzeBtn').disabled = false;
+                }
+                else if (d.type === 'error') {
+                    es.close(); showError(d.error);
+                    document.getElementById('logDot').classList.add('idle');
+                    document.getElementById('analyzeBtn').classList.remove('loading');
+                    document.getElementById('analyzeBtn').disabled = false;
+                }
+            };
+            es.onerror = () => es.close();
+        }
+
+        function addLogCard(d) {
+            const body = document.getElementById('logBody');
+            const ct = d.cardType || '';
+            let html = '';
+
+            switch (ct) {
+                case 'agent_start':
+                    flushKeywords();
+                    html = `<div class="log-item card-agent">
+                        <span class="ca-icon">${d.icon}</span>
+                        <div><div class="ca-title">${esc(d.title)}</div>
+                        <div class="ca-detail">${esc(d.detail)}</div></div>
+                    </div>`;
+                    break;
+
+                case 'subclaim':
+                    subclaimNum++;
+                    html = `<div class="log-item card-subclaim">
+                        <span class="cs-num">${subclaimNum}.</span>
+                        <span>${esc(d.detail)}</span>
+                    </div>`;
+                    break;
+
+                case 'keyword':
+                    keywordsBuffer.push(d.title);
+                    clearTimeout(keywordsTimer);
+                    keywordsTimer = setTimeout(flushKeywords, 100);
+                    logCount++;
+                    document.getElementById('logCounter').textContent = `${logCount} 条`;
+                    return;
+
+                case 'search_start': {
+                    flushKeywords();
+                    const side = d.detail || 'PRO';
+                    html = `<div class="log-item card-search-start">
+                        <span class="ss-side ${side}">${side}</span>
+                        <span>🔍 ${esc(d.title)}</span>
+                    </div>`;
+                    break;
+                }
+
+                case 'search_result': {
+                    const parts = d.detail.split(' | ');
+                    const url = parts[0] || '';
+                    const dateInfo = parts[1] || '';
+                    const displayUrl = url.length > 60 ? url.substring(0, 57) + '...' : url;
+                    html = `<div class="log-item card-search-result">
+                        <span>🔗</span>
+                        <span>${esc(d.title.substring(0, 65))}</span>
+                        ${dateInfo ? `<span style="color:var(--orange);font-size:10px">${esc(dateInfo)}</span>` : ''}
+                        <a href="${esc(url)}" target="_blank" title="${esc(url)}">${esc(displayUrl)}</a>
+                    </div>`;
+                    break;
+                }
+
+                case 'evidence': {
+                    const isPro = d.icon === '🟢';
+                    html = `<div class="log-item card-evidence ${isPro ? 'pro' : 'con'}">
+                        <span class="ev-icon">${d.icon}</span>
+                        <div class="ev-body">
+                            <div class="ev-claim">${esc(d.title)}</div>
+                            <div class="ev-meta">${renderEvidenceMeta(d.detail)}</div>
+                        </div>
+                    </div>`;
+                    break;
+                }
+
+                case 'stats':
+                    html = `<div class="log-item card-stats">
+                        <span>${d.icon}</span>
+                        <span>${esc(d.title)}</span>
+                        <span class="cs-detail">${esc(d.detail)}</span>
+                    </div>`;
+                    break;
+
+                case 'probability':
+                    html = `<div class="log-item card-probability">
+                        <span class="cp-number">${esc(d.title.replace('AI 概率: ', ''))}</span>
+                        <span class="cp-detail">${esc(d.detail)}</span>
+                    </div>`;
+                    break;
+
+                case 'influence': {
+                    const delta = d.title;
+                    const isPos = !delta.startsWith('Δpp = -');
+                    html = `<div class="log-item card-influence">
+                        <span>📌</span>
+                        <span class="ci-delta ${isPos ? 'pos' : 'neg'}">${esc(delta)}</span>
+                        <span class="ci-id">${esc(d.detail)}</span>
+                    </div>`;
+                    break;
+                }
+
+                case 'follow_up': {
+                    html = `<div class="log-item card-followup">
+                        <span>🔄</span>
+                        <span>${esc(d.detail)}</span>
+                    </div>`;
+                    break;
+                }
+
+                case 'success':
+                    html = `<div class="log-item card-success"><span>${d.icon}</span> ${esc(d.title)} <span style="font-weight:400;color:var(--text-secondary);margin-left:4px">${esc(d.detail)}</span></div>`;
+                    break;
+
+                case 'complete':
+                    html = `<div class="log-item card-complete"><span>${d.icon}</span> ${esc(d.title)}</div>`;
+                    break;
+
+                case 'error':
+                    html = `<div class="log-item card-error"><span>❌</span> ${esc(d.title)} ${esc(d.detail)}</div>`;
+                    break;
+
+                case 'warning':
+                    html = `<div class="log-item card-warning"><span>⚠️</span> ${esc(d.title)} ${esc(d.detail)}</div>`;
+                    break;
+
+                case 'info':
+                    html = `<div class="log-item card-info"><span>${d.icon}</span> ${esc(d.title)} <span style="color:var(--text-muted)">${esc(d.detail)}</span></div>`;
+                    break;
+
+                default:
+                    html = `<div class="log-item card-info"><span>${d.icon || '•'}</span> ${esc(d.title)} <span style="color:var(--text-muted)">${esc(d.detail)}</span></div>`;
+            }
+
+            if (html) {
+                body.insertAdjacentHTML('beforeend', html);
+                body.scrollTop = body.scrollHeight;
+            }
+            logCount++;
+            document.getElementById('logCounter').textContent = `${logCount} 条`;
+        }
+
+        function renderEvidenceMeta(detail) {
+            // detail format: "PRO | B型 | 2026-03-15 | ver=0.8"
+            const parts = detail.split(' | ');
+            let result = '';
+            for (const p of parts) {
+                const t = p.trim();
+                if (t === 'PRO') result += `<span class="ev-badge" style="background:var(--green-dim);color:var(--green)">PRO</span>`;
+                else if (t === 'CON') result += `<span class="ev-badge" style="background:var(--red-dim);color:var(--red)">CON</span>`;
+                else if (t.match(/^[A-D]型$/)) {
+                    const type = t[0];
+                    result += `<span class="ev-badge type-${type}">${type}型</span>`;
+                }
+                else if (t.match(/^\d{4}-/)) result += `<span style="color:var(--orange)">📅 ${esc(t)}</span>`;
+                else if (t === '日期未知') result += `<span style="color:var(--text-muted)">📅 ?</span>`;
+                else result += `<span>${esc(t)}</span>`;
+            }
+            return result;
+        }
+
+        function flushKeywords() {
+            if (keywordsBuffer.length === 0) return;
+            const body = document.getElementById('logBody');
+            const tags = keywordsBuffer.map(k => `<span class="card-keyword">${esc(k)}</span>`).join('');
+            body.insertAdjacentHTML('beforeend', `<div class="log-item keywords-row">${tags}</div>`);
+            body.scrollTop = body.scrollHeight;
+            keywordsBuffer = [];
+        }
+
+        function updateStep(step, status, detail) {
+            const el = document.getElementById(`step-${step}`);
+            if (!el) return;
+            el.classList.remove('running', 'done');
+            if (status === 'running') { el.classList.add('running'); el.querySelector('.step-sub').textContent = detail || '...'; }
+            else if (status === 'done') { el.classList.add('done'); el.querySelector('.step-sub').textContent = detail || '完成'; }
+        }
+
+        function showResults(r) {
+            document.getElementById('results').classList.add('visible');
+            const p = r.p_neutral, pct = (p * 100).toFixed(1);
+            const circ = 2 * Math.PI * 50;
+            const c = document.getElementById('gaugeCircle');
+            c.style.strokeDashoffset = circ * (1 - p);
+            c.style.stroke = p > 0.5 ? 'var(--green)' : 'var(--red)';
+            document.getElementById('probNumber').textContent = pct + '%';
+            document.getElementById('probLabel').textContent = p > 0.5 ? 'YES' : 'NO';
+            document.getElementById('statNeutral').textContent = (r.p_neutral * 100).toFixed(1) + '%';
+            document.getElementById('statAware').textContent = r.p_aware ? (r.p_aware * 100).toFixed(1) + '%' : 'N/A';
+            document.getElementById('statEvidence').textContent = r.evidence_count + ' 条';
+            document.getElementById('statClusters').textContent = r.cluster_count + ' 组';
+            document.getElementById('driversList').innerHTML = r.drivers.map(d => `<div class="driver-item">${esc(d)}</div>`).join('');
+            if (typeof marked !== 'undefined') {
+                document.getElementById('reportContent').innerHTML = marked.parse(r.report);
+            } else {
+                document.getElementById('reportContent').innerHTML = '<pre>' + esc(r.report) + '</pre>';
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('errorCard').classList.add('visible');
+            document.getElementById('errorMsg').textContent = msg;
+        }
+
+        function resetUI() {
+            ['planner', 'researcher', 'critic', 'analyst', 'reporter'].forEach(s => {
+                const el = document.getElementById(`step-${s}`);
+                if (el) el.classList.remove('running', 'done');
+            });
+            document.getElementById('logBody').innerHTML = '';
+            document.getElementById('logDot').classList.remove('idle');
+            subclaimNum = 0; keywordsBuffer = [];
+        }
+
+        document.getElementById('questionInput').addEventListener('keydown', e => { if (e.key === 'Enter') startAnalysis(); });
+    </script>
+</body>
+</html>
